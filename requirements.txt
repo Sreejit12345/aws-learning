@@ -1,5 +1,6 @@
 annotated-types==0.7.0
 attrs==26.1.0
+aws-glue-schema-registry==1.1.3
 aws-msk-iam-sasl-signer-python==1.0.2
 aws-sam-translator==1.109.0
 awswrangler==3.14.0
@@ -12,6 +13,8 @@ click==8.1.8
 confluent-kafka==2.16.2
 dotenv==0.9.9
 Faker==37.12.0
+fastavro==1.12.2
+fastjsonschema==2.21.2
 idna==3.20
 jmespath==1.1.0
 jsonpatch==1.33
@@ -21,6 +24,7 @@ jsonschema-specifications==2025.9.1
 mpmath==1.3.0
 networkx==3.2.1
 numpy==2.0.2
+orjson==3.6.9
 packaging==25.0
 pandas==2.3.3
 py4j==0.10.9.9
