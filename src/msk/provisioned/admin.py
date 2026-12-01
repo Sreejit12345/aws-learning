@@ -20,7 +20,7 @@ from confluent_kafka.admin import AdminClient,NewTopic,ConfigResource
 from aws_msk_iam_sasl_signer import MSKAuthTokenProvider
 
 def oauth_cb(oauth_config):
-    auth_token, expiry_ms = MSKAuthTokenProvider.generate_auth_token('ap-south-1')
+    auth_token, expiry_ms = MSKAuthTokenProvider.generate_auth_token('us-east-1')
     return auth_token, expiry_ms / 1000
 
 
@@ -29,7 +29,7 @@ def oauth_cb(oauth_config):
 
 configuration={}
 
-configuration['bootstrap.servers'] = "b-2-public.cluster1.r4p20i.c3.kafka.ap-south-1.amazonaws.com:9198,b-1-public.cluster1.r4p20i.c3.kafka.ap-south-1.amazonaws.com:9198"
+configuration['bootstrap.servers'] = "b-2-public.cluster1.xz434s.c7.kafka.us-east-1.amazonaws.com:9198,b-1-public.cluster1.xz434s.c7.kafka.us-east-1.amazonaws.com:9198"
 configuration['security.protocol'] = "SASL_SSL"
 configuration['sasl.mechanisms'] = "OAUTHBEARER"
 configuration['oauth_cb']=oauth_cb
