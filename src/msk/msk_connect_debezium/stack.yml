@@ -68,38 +68,24 @@ Resources:
         RouteTableId: !Ref RouteTB
         SubnetId: !Ref PublicSubnet2
 
-    MySEcuriyGrRds:
+    MySEcuriyGr:
       Type: AWS::EC2::SecurityGroup
       Properties:
         GroupDescription: "security group"
-        GroupName: "mysg12345rds"
+        GroupName: "mysg12345"
         VpcId: !Ref SreejitVPC
         SecurityGroupIngress:
           - CidrIp: 49.43.235.190/32   #my current wifi laptop id - use curl -4 https://checkip.global.api.aws and do /32 to signify that one only
             IpProtocol: tcp
             FromPort: 3306  #mysql uses 3306
             ToPort: 3306    #mysql uses 3306
-                    
-          - IpProtocol: tcp # to allow inbound from kafka group to rds 
-            FromPort: 3306
-            ToPort: 3306
-            SourceSecurityGroupId: !Ref MySEcuriyGrKafka  #allows 
-            Description: "to allow inbound from kafka group to rds "
-
           
-    MySEcuriyGrKafka:
-      Type: AWS::EC2::SecurityGroup
-      Properties:
-        GroupDescription: "security group"
-        GroupName: "mysg12345kafka"
-        VpcId: !Ref SreejitVPC
-        SecurityGroupIngress:
           - CidrIp: 49.43.235.190/32   #my current wifi laptop id - use curl -4 https://checkip.global.api.aws and do /32 to signify that one only
             IpProtocol: tcp
             FromPort: 9198  #msk iam uses 9198
             ToPort: 9198    #msk iam uses 9198
-
-
+          
+      
     mysubnetgroup:
       Type: AWS::RDS::DBSubnetGroup
       Properties:
@@ -115,7 +101,7 @@ Resources:
           DBName: sreejitdb
           DBInstanceIdentifier: sreejit1234
           VPCSecurityGroups:
-              - !Ref MySEcuriyGrRds
+              - !Ref MySEcuriyGr
           MasterUserAuthenticationType: password
           MasterUsername: sreejituseradmin
           MasterUserPassword: sreejit123#s2d3
@@ -140,7 +126,7 @@ Resources:
                 Type: SERVICE_PROVIDED_EIPS  #In one shot we cant enable public access- we first need to create with DISABLED and then update stack with SERVICE_PROVIDED_EIPS to enable public access
             InstanceType: kafka.t3.small
             SecurityGroups:
-                - !Ref MySEcuriyGrKafka
+                - !Ref MySEcuriyGr
           ClientAuthentication:
             Sasl:
               Iam:
