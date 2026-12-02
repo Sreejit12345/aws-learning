@@ -22,6 +22,7 @@ jsonpointer==3.0.0
 jsonschema==4.25.1
 jsonschema-specifications==2025.9.1
 mpmath==1.3.0
+mysql-connector-python==9.4.0
 networkx==3.2.1
 numpy==2.0.2
 orjson==3.6.9
