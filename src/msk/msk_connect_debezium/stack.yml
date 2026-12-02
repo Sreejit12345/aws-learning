@@ -1,0 +1,175 @@
+# Creates following
+# 1 VPC, 2 public subnets
+# 1 Internet gateway 
+# 1 attachment to attach IGW to VPC
+# 1 route table with 2 subnets associated
+# 1 route in route table pointing to IGW
+# 1 securtiy group with ingress rule from laptop wifi to port 3306, and from laptop wifi to port 
+
+
+# 1 subnet group with 2 public subnets attached
+# 1 rds mysql instance
+# 1 kafka msk cluster
+
+
+
+Resources:
+    SreejitVPC:
+      Type: AWS::EC2::VPC
+      Properties:
+          CidrBlock: 10.0.0.0/16
+          EnableDnsSupport: true
+          EnableDnsHostnames: true
+          
+    PublicSubnet1:
+      Type: AWS::EC2::Subnet
+      Properties:
+          VpcId: !Ref SreejitVPC
+          CidrBlock: 10.0.0.0/24
+          AvailabilityZoneId: use1-az1
+          
+    PublicSubnet2:
+      Type: AWS::EC2::Subnet
+      Properties:
+          VpcId: !Ref SreejitVPC
+          CidrBlock: 10.0.1.0/24
+          AvailabilityZoneId: use1-az2
+          
+    IGW:
+      Type: AWS::EC2::InternetGateway
+
+    vpcattachment:
+      Type: AWS::EC2::VPCGatewayAttachment
+      Properties:
+        InternetGatewayId: !Ref IGW
+        VpcId: !Ref SreejitVPC
+
+    RouteTB:
+      Type: AWS::EC2::RouteTable
+      Properties:
+        VpcId: !Ref SreejitVPC
+    
+    Route:
+      Type: AWS::EC2::Route
+      Properties:
+          RouteTableId: !Ref RouteTB
+          DestinationCidrBlock: 0.0.0.0/0
+          GatewayId: !Ref IGW
+
+    RouteTbAcss1:
+      Type: AWS::EC2::SubnetRouteTableAssociation
+      Properties:
+        RouteTableId: !Ref RouteTB
+        SubnetId: !Ref PublicSubnet1
+
+    RouteTbAcss2:
+      Type: AWS::EC2::SubnetRouteTableAssociation
+      Properties:
+        RouteTableId: !Ref RouteTB
+        SubnetId: !Ref PublicSubnet2
+
+    MySEcuriyGrRds:
+      Type: AWS::EC2::SecurityGroup
+      Properties:
+        GroupDescription: "security group"
+        GroupName: "mysg12345rds"
+        VpcId: !Ref SreejitVPC
+        SecurityGroupIngress:
+          - CidrIp: 49.43.235.190/32   #my current wifi laptop id - use curl -4 https://checkip.global.api.aws and do /32 to signify that one only
+            IpProtocol: tcp
+            FromPort: 3306  #mysql uses 3306
+            ToPort: 3306    #mysql uses 3306
+                    
+          - IpProtocol: tcp # to allow inbound from kafka group to rds 
+            FromPort: 3306
+            ToPort: 3306
+            SourceSecurityGroupId: !Ref MySEcuriyGrKafka  #allows 
+            Description: "to allow inbound from kafka group to rds "
+
+          
+    MySEcuriyGrKafka:
+      Type: AWS::EC2::SecurityGroup
+      Properties:
+        GroupDescription: "security group"
+        GroupName: "mysg12345kafka"
+        VpcId: !Ref SreejitVPC
+        SecurityGroupIngress:
+          - CidrIp: 49.43.235.190/32   #my current wifi laptop id - use curl -4 https://checkip.global.api.aws and do /32 to signify that one only
+            IpProtocol: tcp
+            FromPort: 9198  #msk iam uses 9198
+            ToPort: 9198    #msk iam uses 9198
+
+
+    mysubnetgroup:
+      Type: AWS::RDS::DBSubnetGroup
+      Properties:
+        DBSubnetGroupDescription: subnets public list
+        DBSubnetGroupName: gg1
+        SubnetIds: 
+          - !Ref PublicSubnet2
+          - !Ref PublicSubnet1
+  
+    MyRDS:
+      Type: AWS::RDS::DBInstance
+      Properties:
+          DBName: sreejitdb
+          DBInstanceIdentifier: sreejit1234
+          VPCSecurityGroups:
+              - !Ref MySEcuriyGrRds
+          MasterUserAuthenticationType: password
+          MasterUsername: sreejituseradmin
+          MasterUserPassword: sreejit123#s2d3
+          EnableIAMDatabaseAuthentication: true
+          Engine: mysql
+          EngineVersion: 8.4.8
+          PubliclyAccessible: true
+          AllocatedStorage: 20
+          DBInstanceClass: db.t3.micro
+          DBSubnetGroupName: !Ref mysubnetgroup
+      
+    
+    KafkaMSKSreejit:
+      Type: AWS::MSK::Cluster
+      Properties:
+          BrokerNodeGroupInfo: 
+            ClientSubnets:
+                - !Ref PublicSubnet1
+                - !Ref PublicSubnet2
+            ConnectivityInfo:
+              PublicAccess:
+                Type: SERVICE_PROVIDED_EIPS  #In one shot we cant enable public access- we first need to create with DISABLED and then update stack with SERVICE_PROVIDED_EIPS to enable public access
+            InstanceType: kafka.t3.small
+            SecurityGroups:
+                - !Ref MySEcuriyGrKafka
+          ClientAuthentication:
+            Sasl:
+              Iam:
+                Enabled: true
+          KafkaVersion: 3.9.x
+          NumberOfBrokerNodes: 2
+          ClusterName: kafkacluster1234
+          ConfigurationInfo:
+            Arn: !GetAtt MskConfiguration.Arn
+            Revision: 1
+
+
+    MskConfiguration:
+      Type: "AWS::MSK::Configuration"
+      Properties:
+        Description: Configuation 1
+        Name: config1
+        KafkaVersionsList: [3.9.x]
+        ServerProperties: |
+          auto.create.topics.enable=true
+          default.replication.factor=2
+          min.insync.replicas=1
+          num.io.threads=8
+          num.network.threads=5
+          num.partitions=1
+          num.replica.fetchers=2
+          replica.lag.time.max.ms=30000
+          socket.receive.buffer.bytes=102400
+          socket.request.max.bytes=104857600
+          socket.send.buffer.bytes=102400
+          unclean.leader.election.enable=false
+          allow.everyone.if.no.acl.found=false
