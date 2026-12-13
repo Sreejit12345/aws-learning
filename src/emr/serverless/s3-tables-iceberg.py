@@ -6,7 +6,10 @@
 
 
 #this code works eactly same as provisioned EMR. In fact all other code present under provisioned works exactly the same.
-# just there is no need to explicityly mention icebeg defaults or iceberg JARS in EMR serverless.
+# Just remember to add jars as mentioned here:
+
+#https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/using-iceberg.html
+#https://docs.aws.amazon.com/emr/latest/EMR-Serverless-UserGuide/using-delta-lake.html
 
 # just remember- if we run this serverless EMR app in a default VPC - it wont have access to S3tables
 # either run in a VPC with a public subnet- or a private subnet with s3tables endpoints along with other endpoints/ NAT gateway.
